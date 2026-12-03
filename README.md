@@ -9,6 +9,7 @@ AI Agent 工程化实践：编排、鉴权、可观测性、搜索接入与多�
 
 | Project | What it is | Stack | Status |
 |---|---|---|---|
+| [bank-compliance-agent](./bank-compliance-agent) | Multi-agent platform for cross-border investment compliance: regulatory monitoring, proposal assessment, portfolio impact alerts, human review | Python, FastAPI, Microsoft Agent Framework, React, Bicep | ✅ Runnable |
 | [hybrid-agent-openclaw](./hybrid-agent-openclaw) | Hybrid OpenClaw runtime: local and Azure Container Apps execution with a handoff orchestrator | OpenClaw, Node.js, Container Apps | 🧪 Experimental |
 | [ghcopilot-hybrid-orch](./ghcopilot-hybrid-orch) | GitHub Copilot SDK hybrid orchestrator: local MCP orchestrator, cloud agent, checkpoint/memory handoff | TypeScript, MCP, Copilot SDK | 🧪 Experimental |
 | [computer-use](./computer-use) | Agent harness for computer control: GUI vision, browser automation and terminal execution compared, with benchmarks | Node.js | 🧪 Experimental |

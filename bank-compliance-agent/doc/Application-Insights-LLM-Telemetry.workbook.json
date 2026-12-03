@@ -1,0 +1,88 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# BankCompliance LLM Telemetry\nThis workbook surfaces live GPT telemetry from `ContainerAppConsoleLogs_CL`.\n\nWhat to watch: success vs failed share, hourly spikes, and agents accumulating failures.\nHow to investigate: start from the charts, then drill into the detailed table for `case_id`, latency, tokens, request id, and response id."
+      },
+      "name": "text - intro"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "ContainerAppConsoleLogs_CL\n| extend json_start = indexof(Log_s, '{')\n| where json_start >= 0\n| extend telemetry = parse_json(substring(Log_s, json_start))\n| where tostring(telemetry.event_name) == 'llm_completion'\n| summarize completions = count() by status = tostring(telemetry.llm_status)\n| order by completions desc",
+        "size": 1,
+        "title": "LLM Success vs Failed (24h)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "pie",
+        "showAnalytics": true,
+        "timeContext": {
+          "durationMs": 86400000
+        }
+      },
+      "name": "query - llm completion summary"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "ContainerAppConsoleLogs_CL\n| extend json_start = indexof(Log_s, '{')\n| where json_start >= 0\n| extend telemetry = parse_json(substring(Log_s, json_start))\n| where tostring(telemetry.event_name) == 'llm_completion'\n| summarize completions = count() by timestamp = bin(TimeGenerated, 1h), status = tostring(telemetry.llm_status)\n| order by timestamp asc",
+        "size": 1,
+        "title": "Hourly Completion Trend by Status (24h)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "time",
+        "showAnalytics": true,
+        "timeContext": {
+          "durationMs": 86400000
+        }
+      },
+      "name": "query - llm completion trend"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "ContainerAppConsoleLogs_CL\n| extend json_start = indexof(Log_s, '{')\n| where json_start >= 0\n| extend telemetry = parse_json(substring(Log_s, json_start))\n| where tostring(telemetry.event_name) == 'llm_completion'\n| extend status = tostring(telemetry.llm_status)\n| summarize successes = countif(status == 'success'), failures = countif(status == 'failed') by agent_name = tostring(telemetry.agent_name)\n| order by failures desc, successes desc",
+        "size": 1,
+        "title": "Agent Health Snapshot (24h)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "bar",
+        "showAnalytics": true,
+        "timeContext": {
+          "durationMs": 86400000
+        }
+      },
+      "name": "query - agent health snapshot"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let case_filter = '';\nlet agent_filter = '';\nlet expected_agents = datatable(agent_name:string, agent_order:int, expected_operation_name:string)\n[\n    'PolicyConflictAgent', 1, 'policy_conflict_analysis',\n    'EvidenceSufficiencyAgent', 2, 'evidence_sufficiency_analysis',\n    'RiskAssessmentAgent', 3, 'risk_assessment_analysis',\n    'RecommendationAggregatorAgent', 4, 'recommendation_aggregation',\n    'DocumentGenerationAgent', 5, 'document_generation'\n];\nlet llm_events =\n    ContainerAppConsoleLogs_CL\n    | extend json_start = indexof(Log_s, '{')\n    | where json_start >= 0\n    | extend telemetry = parse_json(substring(Log_s, json_start))\n    | where tostring(telemetry.event_name) == 'llm_completion'\n    | project\n        timestamp = TimeGenerated,\n        severity = tostring(telemetry.severity),\n        status = tostring(telemetry.llm_status),\n        agent_name = tostring(telemetry.agent_name),\n        operation_name = tostring(telemetry.operation_name),\n        case_id = tostring(telemetry.case_id),\n        prompt_version = tostring(telemetry.prompt_version),\n        provider = tostring(telemetry.llm_provider),\n        model_name = tostring(telemetry.llm_model_name),\n        latency_ms = todouble(telemetry.llm_latency_ms),\n        prompt_tokens = toint(telemetry.prompt_tokens),\n        completion_tokens = toint(telemetry.completion_tokens),\n        total_tokens = toint(telemetry.total_tokens),\n        request_id = tostring(telemetry.request_id),\n        response_id = tostring(telemetry.response_id),\n        workflow_run_id = tostring(telemetry.workflow_run_id),\n        assessment_id = tostring(telemetry.assessment_id),\n        container_name = ContainerName_s,\n        revision_name = RevisionName_s,\n        container_app = ContainerAppName_s\n    | where isempty(case_filter) or case_id == case_filter\n    | where isempty(agent_filter) or agent_name == agent_filter\n    | summarize arg_max(timestamp, *) by case_id, agent_name;\nlet case_completeness =\n    llm_events\n    | summarize agent_count = dcount(agent_name), latest_case_timestamp = max(timestamp) by case_id;\nunion\n(\n    llm_events\n    | join kind=inner case_completeness on case_id\n    | where isempty(case_filter)\n    | where agent_count == 5\n    | join kind=inner expected_agents on agent_name\n    | project\n        timestamp,\n        severity,\n        status,\n        agent_name,\n        operation_name,\n        case_id,\n        prompt_version,\n        provider,\n        model_name,\n        latency_ms,\n        prompt_tokens,\n        completion_tokens,\n        total_tokens,\n        request_id,\n        response_id,\n        workflow_run_id,\n        assessment_id,\n        container_name,\n        revision_name,\n        container_app,\n        case_latest_timestamp = latest_case_timestamp,\n        agent_order\n),\n(\n    expected_agents\n    | where not(isempty(case_filter))\n    | where isempty(agent_filter) or agent_name == agent_filter\n    | join kind=leftouter (llm_events | where case_id == case_filter) on agent_name\n    | project\n        timestamp,\n        severity = iff(isempty(severity), 'info', severity),\n        status = iff(isempty(status), 'pending', status),\n        agent_name,\n        operation_name = iff(isempty(operation_name), expected_operation_name, operation_name),\n        case_id = iff(isempty(case_id), case_filter, case_id),\n        prompt_version,\n        provider,\n        model_name,\n        latency_ms,\n        prompt_tokens,\n        completion_tokens,\n        total_tokens,\n        request_id,\n        response_id,\n        workflow_run_id,\n        assessment_id,\n        container_name,\n        revision_name,\n        container_app,\n        case_latest_timestamp = iff(isnull(timestamp), datetime(null), timestamp),\n        agent_order\n)\n| order by case_latest_timestamp desc, case_id desc, agent_order asc",
+        "size": 6,
+        "title": "Per-Agent GPT Telemetry",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "rowLimit": 15,
+          "filter": true
+        },
+        "showAnalytics": true,
+        "timeContext": {
+          "durationMs": 86400000
+        }
+      },
+      "name": "query - llm telemetry"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": [
+    "/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.OperationalInsights/workspaces/<log-analytics-workspace>"
+  ]
+}

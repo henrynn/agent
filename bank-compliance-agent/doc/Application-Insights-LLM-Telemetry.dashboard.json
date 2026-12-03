@@ -1,0 +1,109 @@
+{
+  "type": "Microsoft.Portal/dashboards",
+  "apiVersion": "2022-12-01-preview",
+  "name": "bankcompliance-llm-telemetry-dashboard",
+  "location": "westus",
+  "tags": {
+    "hidden-title": "BankCompliance LLM Telemetry Dashboard"
+  },
+  "properties": {
+    "lenses": [
+      {
+        "order": 0,
+        "parts": [
+          {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "colSpan": 6,
+              "rowSpan": 5
+            },
+            "metadata": {
+              "inputs": [],
+              "type": "Extension/HubsExtension/PartType/MarkdownPart",
+              "settings": {
+                "content": {
+                  "settings": {
+                    "title": "BankCompliance LLM Telemetry",
+                    "subtitle": "Primary workbook entry point",
+                    "markdownUri": null,
+                    "content": "## Open Workbook\nUse this entry point to inspect live per-agent GPT telemetry for BankCompliance.\n\n[Open BankCompliance LLM Telemetry Workbook](https://portal.azure.com/#@<tenant-id>/resource/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/microsoft.insights/workbooks/<workbook-id>)\n\nWorkbook: `BankCompliance LLM Telemetry Workbook`\nData source: `<log-analytics-workspace> / ContainerAppConsoleLogs_CL`\nSaved query pack: `<query-pack>`"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "position": {
+              "x": 6,
+              "y": 0,
+              "colSpan": 6,
+              "rowSpan": 2
+            },
+            "metadata": {
+              "inputs": [],
+              "type": "Extension/HubsExtension/PartType/MarkdownPart",
+              "settings": {
+                "content": {
+                  "settings": {
+                    "title": "24h Success/Failure Summary",
+                    "subtitle": "Open the live KQL-backed workbook summary",
+                    "markdownUri": null,
+                    "content": "## Recent completions\nOpen the workbook to see the live `llm_completion` success/failure counts for the last 24 hours.\n\n[Open 24h completion summary](https://portal.azure.com/#@<tenant-id>/resource/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/microsoft.insights/workbooks/<workbook-id>)\n\nThe first query block in the workbook shows the aggregated counts."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "position": {
+              "x": 6,
+              "y": 2,
+              "colSpan": 3,
+              "rowSpan": 3
+            },
+            "metadata": {
+              "inputs": [],
+              "type": "Extension/HubsExtension/PartType/MarkdownPart",
+              "settings": {
+                "content": {
+                  "settings": {
+                    "title": "SUCCESS",
+                    "subtitle": "Fast path into healthy completions",
+                    "markdownUri": null,
+                    "content": "## SUCCESS\nWatch: success share, hourly trend, top healthy agents.\n\n[Open workbook](https://portal.azure.com/#@<tenant-id>/resource/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/microsoft.insights/workbooks/<workbook-id>)\n\nCheck the success/failure pie first, then the agent bar chart for strong throughput."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "position": {
+              "x": 9,
+              "y": 2,
+              "colSpan": 3,
+              "rowSpan": 3
+            },
+            "metadata": {
+              "inputs": [],
+              "type": "Extension/HubsExtension/PartType/MarkdownPart",
+              "settings": {
+                "content": {
+                  "settings": {
+                    "title": "FAILED",
+                    "subtitle": "Fast path into investigation workflow",
+                    "markdownUri": null,
+                    "content": "## FAILED\nWatch: failed share, failure spikes, hot agents.\n\n[Open workbook](https://portal.azure.com/#@<tenant-id>/resource/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/microsoft.insights/workbooks/<workbook-id>)\n\nStart with the pie and hourly trend, then open detailed rows for `failed`, timeout, or 429 patterns."
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "model": {}
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "wave": "Wave 2",
+  "purpose": "Representative legal-extraction and candidate-rule evaluation set for the regulatory update workflow.",
+  "examples": [
+    {
+      "example_id": "gold-sfc-ack-clause",
+      "source_id": "sfc-circulars",
+      "expected_rule_title": "Mandate explicit acknowledgement clause for Hong Kong structured-note distribution",
+      "expected_obligation_citation": "CIT-SFC-002",
+      "expected_supporting_citations": ["CIT-SFC-002", "CIT-SFC-003"],
+      "expected_conflict_flags": ["Transition window requires legal interpretation"],
+      "requires_translation_lineage": false
+    },
+    {
+      "example_id": "gold-sfc-retention",
+      "source_id": "sfc-circulars",
+      "expected_rule_title": "Mandate explicit acknowledgement clause for Hong Kong structured-note distribution",
+      "expected_obligation_citation": "CIT-SFC-003",
+      "expected_supporting_citations": ["CIT-SFC-003"],
+      "expected_conflict_flags": ["Transition window requires legal interpretation"],
+      "requires_translation_lineage": false
+    },
+    {
+      "example_id": "gold-csrc-disclosure",
+      "source_id": "csrc-rules",
+      "expected_rule_title": "Expand Mainland China outbound product disclosure package before execution",
+      "expected_obligation_citation": "CIT-CSRC-002",
+      "expected_supporting_citations": ["CIT-CSRC-002", "CIT-CSRC-003"],
+      "expected_conflict_flags": [],
+      "requires_translation_lineage": false
+    },
+    {
+      "example_id": "gold-csrc-translation",
+      "source_id": "csrc-rules",
+      "expected_rule_title": "Expand Mainland China outbound product disclosure package before execution",
+      "expected_obligation_citation": "CIT-CSRC-003",
+      "expected_supporting_citations": ["CIT-CSRC-003", "POL-CN-101"],
+      "expected_conflict_flags": [],
+      "requires_translation_lineage": true
+    },
+    {
+      "example_id": "gold-sfc-transition",
+      "source_id": "sfc-circulars",
+      "expected_rule_title": "Mandate explicit acknowledgement clause for Hong Kong structured-note distribution",
+      "expected_obligation_citation": "CIT-SFC-004",
+      "expected_supporting_citations": ["CIT-SFC-004", "POL-HK-201"],
+      "expected_conflict_flags": ["Transition window requires legal interpretation"],
+      "requires_translation_lineage": false
+    }
+  ]
+}

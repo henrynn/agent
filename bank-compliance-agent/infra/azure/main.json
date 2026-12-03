@@ -1,0 +1,665 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.41.2.15936",
+      "templateHash": "15664748956496266036"
+    }
+  },
+  "parameters": {
+    "envName": {
+      "type": "string",
+      "minLength": 1,
+      "metadata": {
+        "description": "Short environment name used in resource naming."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Azure region for all resources."
+      }
+    },
+    "backendImage": {
+      "type": "string",
+      "metadata": {
+        "description": "Backend container image for the FastAPI service."
+      }
+    },
+    "containerRegistryName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional Azure Container Registry name used by the container apps."
+      }
+    },
+    "deploySchedulerWorker": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy a dedicated scheduler worker container app."
+      }
+    },
+    "schedulerPollIntervalSeconds": {
+      "type": "int",
+      "defaultValue": 60,
+      "metadata": {
+        "description": "Scheduler worker poll interval in seconds."
+      }
+    },
+    "frontendImage": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional frontend container image. Leave empty to skip frontend deployment."
+      }
+    },
+    "frontendApiBaseUrl": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Frontend API base URL. Required when frontendImage is provided."
+      }
+    },
+    "alertWebhookUrl": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional outbound alert webhook URL for Wave 4 notification fan-out."
+      }
+    },
+    "confidentialDataRegions": {
+      "type": "array",
+      "defaultValue": [
+        "apac-north",
+        "apac-south"
+      ],
+      "metadata": {
+        "description": "Confidential data regions that require isolated storage boundaries."
+      }
+    },
+    "enablePilotAuth": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Microsoft Entra-based pilot auth wiring for frontend and backend."
+      }
+    },
+    "authClientId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional Entra application client id used by the pilot frontend."
+      }
+    },
+    "bootstrapAdminPassword": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Bootstrap password for the built-in admin login."
+      }
+    },
+    "sessionSecret": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Stable session signing secret for the backend auth cookie."
+      }
+    },
+    "postgresAdminLogin": {
+      "type": "string",
+      "defaultValue": "bcadmin",
+      "metadata": {
+        "description": "PostgreSQL administrator login name."
+      }
+    },
+    "postgresAdminPassword": {
+      "type": "securestring",
+      "metadata": {
+        "description": "PostgreSQL administrator password."
+      }
+    },
+    "postgresDatabaseName": {
+      "type": "string",
+      "defaultValue": "bankcompliance",
+      "metadata": {
+        "description": "PostgreSQL database name used by the application."
+      }
+    },
+    "tenantId": {
+      "type": "string",
+      "defaultValue": "[subscription().tenantId]",
+      "metadata": {
+        "description": "Optional tenant id for Key Vault and Entra auth. Defaults to the current subscription tenant."
+      }
+    },
+    "azureOpenAiEndpoint": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional Azure OpenAI endpoint used by GPT-backed case review agents."
+      }
+    },
+    "azureOpenAiChatDeployment": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional Azure OpenAI chat deployment name used by GPT-backed case review agents."
+      }
+    },
+    "azureOpenAiApiVersion": {
+      "type": "string",
+      "defaultValue": "2025-03-01-preview",
+      "metadata": {
+        "description": "Azure OpenAI API version used by GPT-backed case review agents."
+      }
+    },
+    "azureOpenAiAuthMode": {
+      "type": "string",
+      "defaultValue": "default",
+      "allowedValues": [
+        "default",
+        "api_key"
+      ],
+      "metadata": {
+        "description": "Authentication mode for Azure OpenAI. Use `default` for managed identity / developer credentials."
+      }
+    },
+    "azureOpenAiResourceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional Azure OpenAI resource ID used to assign RBAC for managed identity inference access."
+      }
+    },
+    "azureOpenAiTimeoutSeconds": {
+      "type": "int",
+      "defaultValue": 45,
+      "metadata": {
+        "description": "Timeout in seconds for Azure OpenAI chat completion requests."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "application": "BankCompliance",
+        "wave": "5"
+      },
+      "metadata": {
+        "description": "Common tags applied to deployed resources."
+      }
+    }
+  },
+  "variables": {
+    "copy": [
+      {
+        "name": "confidentialStorageAccountNames",
+        "count": "[length(parameters('confidentialDataRegions'))]",
+        "input": "[take(format('bc{0}cf', uniqueString(resourceGroup().id, parameters('envName'), parameters('confidentialDataRegions')[copyIndex('confidentialStorageAccountNames')])), 24)]"
+      }
+    ],
+    "baseName": "[toLower(format('bc{0}', parameters('envName')))]",
+    "workspaceName": "[format('{0}-law', variables('baseName'))]",
+    "appInsightsName": "[format('{0}-appi', variables('baseName'))]",
+    "publicStorageName": "[take(format('bc{0}st', uniqueString(resourceGroup().id, parameters('envName'))), 24)]",
+    "envResourceName": "[format('{0}-cae', variables('baseName'))]",
+    "backendAppName": "[format('{0}-backend', variables('baseName'))]",
+    "frontendAppName": "[format('{0}-frontend', variables('baseName'))]",
+    "identityName": "[format('{0}-id', variables('baseName'))]",
+    "keyVaultName": "[take(format('{0}kv{1}', variables('baseName'), uniqueString(resourceGroup().id, parameters('envName'))), 24)]",
+    "postgresServerName": "[take(format('bc{0}pg{1}', parameters('envName'), uniqueString(resourceGroup().id, parameters('envName'))), 63)]",
+    "deployFrontend": "[not(empty(parameters('frontendImage')))]",
+    "usePrivateRegistry": "[not(empty(parameters('containerRegistryName')))]",
+    "confidentialStorageAccountsCsv": "[join(variables('confidentialStorageAccountNames'), ',')]",
+    "acrPullRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+    "cognitiveServicesOpenAiUserRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')]",
+    "azureOpenAiSubscriptionId": "[if(empty(parameters('azureOpenAiResourceId')), '', split(parameters('azureOpenAiResourceId'), '/')[2])]",
+    "azureOpenAiResourceGroupName": "[if(empty(parameters('azureOpenAiResourceId')), '', split(parameters('azureOpenAiResourceId'), '/')[4])]",
+    "azureOpenAiAccountName": "[if(empty(parameters('azureOpenAiResourceId')), '', split(parameters('azureOpenAiResourceId'), '/')[8])]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2023-09-01",
+      "name": "[variables('workspaceName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": 30
+      }
+    },
+    {
+      "type": "Microsoft.Insights/components",
+      "apiVersion": "2020-02-02",
+      "name": "[variables('appInsightsName')]",
+      "location": "[parameters('location')]",
+      "kind": "web",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "Application_Type": "web",
+        "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-05-01",
+      "name": "[variables('publicStorageName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "kind": "StorageV2",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "minimumTlsVersion": "TLS1_2",
+        "allowBlobPublicAccess": false,
+        "supportsHttpsTrafficOnly": true
+      }
+    },
+    {
+      "copy": {
+        "name": "confidentialStores",
+        "count": "[length(parameters('confidentialDataRegions'))]"
+      },
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-05-01",
+      "name": "[take(format('bc{0}cf', uniqueString(resourceGroup().id, parameters('envName'), parameters('confidentialDataRegions')[copyIndex()])), 24)]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "kind": "StorageV2",
+      "tags": "[union(parameters('tags'), createObject('boundary', parameters('confidentialDataRegions')[copyIndex()], 'dataClass', 'confidential'))]",
+      "properties": {
+        "minimumTlsVersion": "TLS1_2",
+        "allowBlobPublicAccess": false,
+        "supportsHttpsTrafficOnly": true
+      }
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[variables('identityName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]"
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults",
+      "apiVersion": "2023-07-01",
+      "name": "[variables('keyVaultName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "tenantId": "[parameters('tenantId')]",
+        "sku": {
+          "family": "A",
+          "name": "standard"
+        },
+        "enableRbacAuthorization": true,
+        "enabledForTemplateDeployment": true,
+        "enableSoftDelete": true,
+        "softDeleteRetentionInDays": 90,
+        "publicNetworkAccess": "Enabled"
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "apiVersion": "2023-12-01-preview",
+      "name": "[variables('postgresServerName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Standard_B1ms",
+        "tier": "Burstable"
+      },
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "administratorLogin": "[parameters('postgresAdminLogin')]",
+        "administratorLoginPassword": "[parameters('postgresAdminPassword')]",
+        "version": "16",
+        "availabilityZone": "",
+        "storage": {
+          "storageSizeGB": 32
+        },
+        "backup": {
+          "backupRetentionDays": 7,
+          "geoRedundantBackup": "Disabled"
+        },
+        "network": {
+          "publicNetworkAccess": "Enabled"
+        },
+        "highAvailability": {
+          "mode": "Disabled"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/databases",
+      "apiVersion": "2023-12-01-preview",
+      "name": "[format('{0}/{1}', variables('postgresServerName'), parameters('postgresDatabaseName'))]",
+      "properties": {
+        "charset": "UTF8",
+        "collation": "en_US.utf8"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+      "apiVersion": "2023-12-01-preview",
+      "name": "[format('{0}/AllowAzureServices', variables('postgresServerName'))]",
+      "properties": {
+        "startIpAddress": "0.0.0.0",
+        "endIpAddress": "0.0.0.0"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults/secrets",
+      "apiVersion": "2023-07-01",
+      "name": "[format('{0}/bankcompliance-postgres-admin-password', variables('keyVaultName'))]",
+      "properties": {
+        "value": "[parameters('postgresAdminPassword')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults/secrets",
+      "apiVersion": "2023-07-01",
+      "name": "[format('{0}/bankcompliance-postgres-connection-string', variables('keyVaultName'))]",
+      "properties": {
+        "value": "[format('host={0} port=5432 dbname={1} user={2} password={3} sslmode=require', reference(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName')), '2023-12-01-preview').fullyQualifiedDomainName, parameters('postgresDatabaseName'), parameters('postgresAdminLogin'), parameters('postgresAdminPassword'))]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('envResourceName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "appLogsConfiguration": {
+          "destination": "log-analytics",
+          "logAnalyticsConfiguration": {
+            "customerId": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName')), '2023-09-01').customerId]",
+            "sharedKey": "[listKeys(resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName')), '2023-09-01').primarySharedKey]"
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('backendAppName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')))]": {}
+        }
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envResourceName'))]",
+        "configuration": {
+          "registries": "[if(variables('usePrivateRegistry'), createArray(createObject('server', reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('containerRegistryName')), '2023-07-01').loginServer, 'identity', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')))), createArray())]",
+          "secrets": [
+            {
+              "name": "database-url",
+              "value": "[format('host={0} port=5432 dbname={1} user={2} password={3} sslmode=require', reference(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName')), '2023-12-01-preview').fullyQualifiedDomainName, parameters('postgresDatabaseName'), parameters('postgresAdminLogin'), parameters('postgresAdminPassword'))]"
+            }
+          ],
+          "ingress": {
+            "external": true,
+            "targetPort": 8000,
+            "transport": "auto",
+            "corsPolicy": {
+              "allowCredentials": true,
+              "allowedOrigins": "[if(variables('deployFrontend'), createArray(format('https://{0}.{1}', variables('frontendAppName'), reference(resourceId('Microsoft.App/managedEnvironments', variables('envResourceName')), '2024-03-01').defaultDomain)), createArray('http://localhost:5173', 'http://127.0.0.1:5173'))]",
+              "allowedMethods": [
+                "GET",
+                "POST",
+                "OPTIONS"
+              ],
+              "allowedHeaders": [
+                "Content-Type",
+                "Authorization",
+                "X-Demo-User",
+                "X-Demo-Roles",
+                "X-Demo-Jurisdictions",
+                "X-Demo-Region"
+              ],
+              "exposeHeaders": [],
+              "maxAge": 3600
+            }
+          }
+        },
+        "template": {
+          "containers": "[concat(createArray(createObject('name', 'backend', 'image', parameters('backendImage'), 'env', createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Insights/components', variables('appInsightsName')), '2020-02-02').ConnectionString), createObject('name', 'BANK_COMPLIANCE_DATABASE_URL', 'secretRef', 'database-url'), createObject('name', 'BANK_COMPLIANCE_INITIALIZE_DEMO_RUNTIME', 'value', 'false'), createObject('name', 'BANK_COMPLIANCE_PUBLIC_STORAGE_ACCOUNT', 'value', variables('publicStorageName')), createObject('name', 'BANK_COMPLIANCE_CONFIDENTIAL_STORAGE_ACCOUNTS', 'value', variables('confidentialStorageAccountsCsv')), createObject('name', 'BANK_COMPLIANCE_ALERT_WEBHOOK_URL', 'value', parameters('alertWebhookUrl')), createObject('name', 'BANK_COMPLIANCE_ALLOWED_REGIONS', 'value', join(parameters('confidentialDataRegions'), ',')), createObject('name', 'BANK_COMPLIANCE_IDENTITY_CLIENT_ID', 'value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').clientId), createObject('name', 'BANK_COMPLIANCE_KEY_VAULT_URI', 'value', reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri), createObject('name', 'BANK_COMPLIANCE_ENABLE_PILOT_AUTH', 'value', string(parameters('enablePilotAuth'))), createObject('name', 'BANK_COMPLIANCE_AUTH_CLIENT_ID', 'value', parameters('authClientId')), createObject('name', 'BANK_COMPLIANCE_CORS_ORIGINS', 'value', join(if(variables('deployFrontend'), createArray(format('https://{0}.{1}', variables('frontendAppName'), reference(resourceId('Microsoft.App/managedEnvironments', variables('envResourceName')), '2024-03-01').defaultDomain)), createArray('http://localhost:5173', 'http://127.0.0.1:5173')), ',')), createObject('name', 'BANK_COMPLIANCE_BOOTSTRAP_ADMIN_PASSWORD', 'value', parameters('bootstrapAdminPassword')), createObject('name', 'BANK_COMPLIANCE_SESSION_SECRET', 'value', parameters('sessionSecret')), createObject('name', 'BANK_COMPLIANCE_SESSION_COOKIE_SECURE', 'value', 'true'), createObject('name', 'AZURE_OPENAI_ENDPOINT', 'value', parameters('azureOpenAiEndpoint')), createObject('name', 'AZURE_OPENAI_CHAT_DEPLOYMENT', 'value', parameters('azureOpenAiChatDeployment')), createObject('name', 'AZURE_OPENAI_API_VERSION', 'value', parameters('azureOpenAiApiVersion')), createObject('name', 'AZURE_OPENAI_AUTH_MODE', 'value', parameters('azureOpenAiAuthMode')), createObject('name', 'AZURE_OPENAI_TIMEOUT_SECONDS', 'value', string(parameters('azureOpenAiTimeoutSeconds'))), createObject('name', 'AZURE_CLIENT_ID', 'value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').clientId)), 'resources', createObject('cpu', json('0.5'), 'memory', '1Gi'))), if(parameters('deploySchedulerWorker'), createArray(createObject('name', 'scheduler', 'image', parameters('backendImage'), 'command', createArray('python', '-m', 'app.scheduler_worker', '--poll-interval-seconds', string(parameters('schedulerPollIntervalSeconds'))), 'env', createArray(createObject('name', 'APPLICATIONINSIGHTS_CONNECTION_STRING', 'value', reference(resourceId('Microsoft.Insights/components', variables('appInsightsName')), '2020-02-02').ConnectionString), createObject('name', 'BANK_COMPLIANCE_DATABASE_URL', 'secretRef', 'database-url'), createObject('name', 'BANK_COMPLIANCE_INITIALIZE_DEMO_RUNTIME', 'value', 'false'), createObject('name', 'BANK_COMPLIANCE_PUBLIC_STORAGE_ACCOUNT', 'value', variables('publicStorageName')), createObject('name', 'BANK_COMPLIANCE_CONFIDENTIAL_STORAGE_ACCOUNTS', 'value', variables('confidentialStorageAccountsCsv')), createObject('name', 'BANK_COMPLIANCE_ALERT_WEBHOOK_URL', 'value', parameters('alertWebhookUrl')), createObject('name', 'BANK_COMPLIANCE_ALLOWED_REGIONS', 'value', join(parameters('confidentialDataRegions'), ',')), createObject('name', 'BANK_COMPLIANCE_IDENTITY_CLIENT_ID', 'value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').clientId), createObject('name', 'BANK_COMPLIANCE_KEY_VAULT_URI', 'value', reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri), createObject('name', 'BANK_COMPLIANCE_ENABLE_PILOT_AUTH', 'value', string(parameters('enablePilotAuth'))), createObject('name', 'BANK_COMPLIANCE_AUTH_CLIENT_ID', 'value', parameters('authClientId')), createObject('name', 'BANK_COMPLIANCE_BOOTSTRAP_ADMIN_PASSWORD', 'value', parameters('bootstrapAdminPassword')), createObject('name', 'BANK_COMPLIANCE_SESSION_SECRET', 'value', parameters('sessionSecret')), createObject('name', 'BANK_COMPLIANCE_SESSION_COOKIE_SECURE', 'value', 'true'), createObject('name', 'AZURE_OPENAI_ENDPOINT', 'value', parameters('azureOpenAiEndpoint')), createObject('name', 'AZURE_OPENAI_CHAT_DEPLOYMENT', 'value', parameters('azureOpenAiChatDeployment')), createObject('name', 'AZURE_OPENAI_API_VERSION', 'value', parameters('azureOpenAiApiVersion')), createObject('name', 'AZURE_OPENAI_AUTH_MODE', 'value', parameters('azureOpenAiAuthMode')), createObject('name', 'AZURE_OPENAI_TIMEOUT_SECONDS', 'value', string(parameters('azureOpenAiTimeoutSeconds'))), createObject('name', 'AZURE_CLIENT_ID', 'value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').clientId)), 'resources', createObject('cpu', json('0.25'), 'memory', '0.5Gi'))), createArray()))]",
+          "scale": {
+            "minReplicas": 1,
+            "maxReplicas": 2
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/components', variables('appInsightsName'))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]",
+        "confidentialStores",
+        "[resourceId('Microsoft.App/managedEnvironments', variables('envResourceName'))]",
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts', variables('publicStorageName'))]"
+      ]
+    },
+    {
+      "condition": "[variables('usePrivateRegistry')]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('containerRegistryName'))]",
+      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('containerRegistryName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), 'AcrPull')]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').principalId]",
+        "roleDefinitionId": "[variables('acrPullRoleDefinitionId')]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
+      ]
+    },
+    {
+      "condition": "[variables('deployFrontend')]",
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('frontendAppName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')))]": {}
+        }
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('envResourceName'))]",
+        "configuration": {
+          "registries": "[if(variables('usePrivateRegistry'), createArray(createObject('server', reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('containerRegistryName')), '2023-07-01').loginServer, 'identity', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')))), createArray())]",
+          "ingress": {
+            "external": true,
+            "targetPort": 80,
+            "transport": "auto"
+          }
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "frontend",
+              "image": "[parameters('frontendImage')]",
+              "env": [
+                {
+                  "name": "VITE_API_BASE_URL",
+                  "value": "[if(empty(parameters('frontendApiBaseUrl')), format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('backendAppName')), '2024-03-01').configuration.ingress.fqdn), parameters('frontendApiBaseUrl'))]"
+                },
+                {
+                  "name": "VITE_ENABLE_PILOT_AUTH",
+                  "value": "[string(parameters('enablePilotAuth'))]"
+                },
+                {
+                  "name": "VITE_AUTH_CLIENT_ID",
+                  "value": "[parameters('authClientId')]"
+                }
+              ],
+              "resources": {
+                "cpu": "[json('0.25')]",
+                "memory": "0.5Gi"
+              }
+            }
+          ],
+          "scale": {
+            "minReplicas": 1,
+            "maxReplicas": 2
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.App/containerApps', variables('backendAppName'))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]",
+        "[resourceId('Microsoft.App/managedEnvironments', variables('envResourceName'))]"
+      ]
+    },
+    {
+      "condition": "[and(equals(parameters('azureOpenAiAuthMode'), 'default'), not(empty(parameters('azureOpenAiResourceId'))))]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "assign-openai-user-role",
+      "subscriptionId": "[variables('azureOpenAiSubscriptionId')]",
+      "resourceGroup": "[variables('azureOpenAiResourceGroupName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "azureOpenAiAccountName": {
+            "value": "[variables('azureOpenAiAccountName')]"
+          },
+          "principalId": {
+            "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').principalId]"
+          },
+          "roleDefinitionId": {
+            "value": "[variables('cognitiveServicesOpenAiUserRoleDefinitionId')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.41.2.15936",
+              "templateHash": "1054226256629043052"
+            }
+          },
+          "parameters": {
+            "azureOpenAiAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure OpenAI account name that receives the RBAC assignment."
+              }
+            },
+            "principalId": {
+              "type": "string",
+              "metadata": {
+                "description": "Principal ID of the managed identity that needs inference access."
+              }
+            },
+            "roleDefinitionId": {
+              "type": "string",
+              "metadata": {
+                "description": "Role definition ID to assign at the Azure OpenAI resource scope."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('azureOpenAiAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.CognitiveServices/accounts', parameters('azureOpenAiAccountName')), parameters('principalId'), parameters('roleDefinitionId'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "roleDefinitionId": "[parameters('roleDefinitionId')]",
+                "principalType": "ServicePrincipal"
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "backendUrl": {
+      "type": "string",
+      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('backendAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+    },
+    "frontendUrl": {
+      "type": "string",
+      "value": "[if(variables('deployFrontend'), format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('frontendAppName')), '2024-03-01').configuration.ingress.fqdn), '')]"
+    },
+    "schedulerWorkerMode": {
+      "type": "string",
+      "value": "[if(parameters('deploySchedulerWorker'), 'sidecar', 'disabled')]"
+    },
+    "postgresServerFqdn": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', variables('postgresServerName')), '2023-12-01-preview').fullyQualifiedDomainName]"
+    },
+    "postgresDatabaseName": {
+      "type": "string",
+      "value": "[format('{0}/{1}', variables('postgresServerName'), parameters('postgresDatabaseName'))]"
+    },
+    "publicStorageAccountName": {
+      "type": "string",
+      "value": "[variables('publicStorageName')]"
+    },
+    "confidentialStorageAccountNames": {
+      "type": "array",
+      "value": "[variables('confidentialStorageAccountNames')]"
+    },
+    "managedIdentityClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').clientId]"
+    },
+    "managedIdentityPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').principalId]"
+    },
+    "keyVaultUri": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri]"
+    }
+  }
+}

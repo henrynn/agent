@@ -1,0 +1,39 @@
+{
+  "wave": "Wave 3",
+  "purpose": "Representative cross-jurisdiction conflict and precedence evaluation set for the proposal assessment workflow.",
+  "examples": [
+    {
+      "example_id": "gold-case-20481-escalation",
+      "case_id": "CASE-CBI-20481",
+      "expected_status": "Awaiting Manual Approval",
+      "expected_recommendation": "Manual Approval Required Above Compliance Threshold",
+      "expected_jurisdictions": ["HK", "SG", "LU"],
+      "expected_precedence_markers": ["Stricter-rule-wins", "Supplementary internal overlay", "Supplementary recordkeeping control"],
+      "expected_missing_evidence_count": 2,
+      "expected_trace_citations": ["CIT-SFC-004", "POL-SG-TRANSFER-004"],
+      "requires_review_interrupt": true
+    },
+    {
+      "example_id": "gold-case-20482-conditioned",
+      "case_id": "CASE-CBI-20482",
+      "expected_status": "Auto Approved",
+      "expected_recommendation": "Auto Approved Within Policy Threshold",
+      "expected_jurisdictions": ["CN", "HK"],
+      "expected_precedence_markers": ["Primary product-specific control", "Supplementary execution control"],
+      "expected_missing_evidence_count": 0,
+      "expected_trace_citations": ["CIT-CSRC-002", "CIT-SFC-002"],
+      "requires_review_interrupt": false
+    },
+    {
+      "example_id": "gold-case-20490-evidence-gap",
+      "case_id": "CASE-CBI-20490",
+      "expected_status": "Awaiting Evidence",
+      "expected_recommendation": "Pause Until Evidence Package Is Complete",
+      "expected_jurisdictions": ["SG", "UK"],
+      "expected_precedence_markers": ["Primary platform control", "Secondary marketing control"],
+      "expected_missing_evidence_count": 2,
+      "expected_trace_citations": ["SG-CR-021", "POL-SG-PC-002"],
+      "requires_review_interrupt": false
+    }
+  ]
+}

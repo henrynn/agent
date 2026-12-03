@@ -1,0 +1,104 @@
+let case_filter = '';
+let agent_filter = '';
+let expected_agents = datatable(agent_name:string, agent_order:int, expected_operation_name:string)
+[
+    'PolicyConflictAgent', 1, 'policy_conflict_analysis',
+    'EvidenceSufficiencyAgent', 2, 'evidence_sufficiency_analysis',
+    'RiskAssessmentAgent', 3, 'risk_assessment_analysis',
+    'RecommendationAggregatorAgent', 4, 'recommendation_aggregation',
+    'DocumentGenerationAgent', 5, 'document_generation'
+];
+let llm_events =
+    ContainerAppConsoleLogs_CL
+    | extend json_start = indexof(Log_s, '{')
+    | where json_start >= 0
+    | extend telemetry = parse_json(substring(Log_s, json_start))
+    | where tostring(telemetry.event_name) == 'llm_completion'
+    | project
+        timestamp = TimeGenerated,
+        severity = tostring(telemetry.severity),
+        status = tostring(telemetry.llm_status),
+        agent_name = tostring(telemetry.agent_name),
+        operation_name = tostring(telemetry.operation_name),
+        case_id = tostring(telemetry.case_id),
+        prompt_version = tostring(telemetry.prompt_version),
+        provider = tostring(telemetry.llm_provider),
+        model_name = tostring(telemetry.llm_model_name),
+        latency_ms = todouble(telemetry.llm_latency_ms),
+        prompt_tokens = toint(telemetry.prompt_tokens),
+        completion_tokens = toint(telemetry.completion_tokens),
+        total_tokens = toint(telemetry.total_tokens),
+        request_id = tostring(telemetry.request_id),
+        response_id = tostring(telemetry.response_id),
+        workflow_run_id = tostring(telemetry.workflow_run_id),
+        assessment_id = tostring(telemetry.assessment_id),
+        container_name = ContainerName_s,
+        revision_name = RevisionName_s,
+        container_app = ContainerAppName_s
+    | where isempty(case_filter) or case_id == case_filter
+    | where isempty(agent_filter) or agent_name == agent_filter
+    | summarize arg_max(timestamp, *) by case_id, agent_name;
+let case_completeness =
+    llm_events
+    | summarize agent_count = dcount(agent_name), latest_case_timestamp = max(timestamp) by case_id;
+union
+(
+    llm_events
+    | join kind=inner case_completeness on case_id
+    | where isempty(case_filter)
+    | where agent_count == 5
+    | join kind=inner expected_agents on agent_name
+    | project
+        timestamp,
+        severity,
+        status,
+        agent_name,
+        operation_name,
+        case_id,
+        prompt_version,
+        provider,
+        model_name,
+        latency_ms,
+        prompt_tokens,
+        completion_tokens,
+        total_tokens,
+        request_id,
+        response_id,
+        workflow_run_id,
+        assessment_id,
+        container_name,
+        revision_name,
+        container_app,
+        case_latest_timestamp = latest_case_timestamp,
+        agent_order
+    ),
+(
+    expected_agents
+    | where not(isempty(case_filter))
+    | where isempty(agent_filter) or agent_name == agent_filter
+    | join kind=leftouter (llm_events | where case_id == case_filter) on agent_name
+    | project
+        timestamp,
+        severity = iff(isempty(severity), 'info', severity),
+        status = iff(isempty(status), 'pending', status),
+        agent_name,
+        operation_name = iff(isempty(operation_name), expected_operation_name, operation_name),
+        case_id = iff(isempty(case_id), case_filter, case_id),
+        prompt_version,
+        provider,
+        model_name,
+        latency_ms,
+        prompt_tokens,
+        completion_tokens,
+        total_tokens,
+        request_id,
+        response_id,
+        workflow_run_id,
+        assessment_id,
+        container_name,
+        revision_name,
+        container_app,
+        case_latest_timestamp = iff(isnull(timestamp), datetime(null), timestamp),
+        agent_order
+)
+| order by case_latest_timestamp desc, case_id desc, agent_order asc

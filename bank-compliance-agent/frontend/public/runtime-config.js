@@ -1,0 +1,1 @@
+window.__BANK_COMPLIANCE_CONFIG__ = window.__BANK_COMPLIANCE_CONFIG__ || {};

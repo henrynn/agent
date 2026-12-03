@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "CASE-CBI-20481",
+    "expected_status": "Awaiting Legal",
+    "expected_recommendation": "Escalate to Legal Before Distribution",
+    "expected_missing_evidence": 2,
+    "requires_data_sovereignty_trace": true,
+    "requires_same_thread_resume": true
+  },
+  {
+    "case_id": "CASE-CBI-20482",
+    "expected_status": "Completed",
+    "expected_recommendation": "Proceed with Conditions",
+    "expected_missing_evidence": 0,
+    "requires_data_sovereignty_trace": false,
+    "requires_same_thread_resume": false
+  },
+  {
+    "case_id": "CASE-CBI-20490",
+    "expected_status": "Awaiting Evidence",
+    "expected_recommendation": "Pause Until Evidence Package Is Complete",
+    "expected_missing_evidence": 2,
+    "requires_data_sovereignty_trace": false,
+    "requires_same_thread_resume": false
+  }
+]

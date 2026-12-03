@@ -1,0 +1,12 @@
+{
+  "name": "bankcompliance-solution-design",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "generate:solution-design": "node scripts/generate_solution_design_ppt.js",
+    "generate:rebuilt-architecture": "node scripts/generate_reference_architecture_from_images.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
+  }
+}

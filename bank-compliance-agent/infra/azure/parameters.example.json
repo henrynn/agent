@@ -1,0 +1,78 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "envName": {
+      "value": "dev"
+    },
+    "location": {
+      "value": "eastus"
+    },
+    "containerRegistryName": {
+      "value": "bankcompliancedevacr"
+    },
+    "backendImage": {
+      "value": "myregistry.azurecr.io/bankcompliance-backend:wave5"
+    },
+    "postgresAdminLogin": {
+      "value": "bcadmin"
+    },
+    "postgresAdminPassword": {
+      "value": "replace-with-a-strong-password"
+    },
+    "postgresDatabaseName": {
+      "value": "bankcompliance"
+    },
+    "deploySchedulerWorker": {
+      "value": true
+    },
+    "schedulerPollIntervalSeconds": {
+      "value": 60
+    },
+    "frontendImage": {
+      "value": "myregistry.azurecr.io/bankcompliance-frontend:wave5"
+    },
+    "frontendApiBaseUrl": {
+      "value": ""
+    },
+    "alertWebhookUrl": {
+      "value": "https://example.invalid/bankcompliance/alerts"
+    },
+    "confidentialDataRegions": {
+      "value": [
+        "apac-north",
+        "apac-south"
+      ]
+    },
+    "enablePilotAuth": {
+      "value": true
+    },
+    "authClientId": {
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    "bootstrapAdminPassword": {
+      "value": "replace-with-a-strong-login-password"
+    },
+    "sessionSecret": {
+      "value": "replace-with-a-long-random-session-secret"
+    },
+    "azureOpenAiEndpoint": {
+      "value": "https://bankcompliance-dev-aoai.openai.azure.com/"
+    },
+    "azureOpenAiChatDeployment": {
+      "value": "gpt-45-review"
+    },
+    "azureOpenAiApiVersion": {
+      "value": "2025-03-01-preview"
+    },
+    "azureOpenAiAuthMode": {
+      "value": "default"
+    },
+    "azureOpenAiTimeoutSeconds": {
+      "value": 45
+    },
+    "azureOpenAiResourceId": {
+      "value": "/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.CognitiveServices/accounts/<azure-openai-account-name>"
+    }
+  }
+}
