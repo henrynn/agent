@@ -390,7 +390,11 @@ This security design is derived from and constrained by:
 - `README.md`
 - `backend/app/main.py`
 - `backend/app/auth.py`
-- `infra/azure/main.bicep`# Security Design for BankComplianceAgent
+- `infra/azure/main.bicep`
+
+---
+
+# Security Design for BankComplianceAgent (extended baseline)
 
 ## 1. Purpose
 

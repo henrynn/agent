@@ -203,7 +203,7 @@ Update rule:
 
 ## 11. Traceability
 This checklist tracks execution of:
-- [`Execution-Plan-BankComplianceAgent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Execution-Plan-BankComplianceAgent.md)
-- [`Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md)
-- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
-- [`Detailed-Technical-Design-Microsoft-Agent-Framework.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Detailed-Technical-Design-Microsoft-Agent-Framework.md)
+- [`Execution-Plan-BankComplianceAgent.md`](Execution-Plan-BankComplianceAgent.md)
+- [`Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md`](Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md)
+- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
+- [`Detailed-Technical-Design-Microsoft-Agent-Framework.md`](Detailed-Technical-Design-Microsoft-Agent-Framework.md)

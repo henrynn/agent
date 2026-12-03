@@ -447,5 +447,5 @@ A technical slice is complete only when it includes:
 
 ## 13. Traceability
 This technical design implements:
-- [`Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md)
-- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
+- [`Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md`](Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md)
+- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)

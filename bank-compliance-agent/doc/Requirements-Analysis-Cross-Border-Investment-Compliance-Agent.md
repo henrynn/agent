@@ -150,7 +150,7 @@ Decision rules for conflict handling:
 - investment advice or portfolio optimization
 
 ## 10. Source Coverage Baseline
-The source registry assets in [`source-registry.json`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\source-registry.json) and [`source-registry.csv`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\source-registry.csv) remain the executable inventory for crawlers and schedulers. Their design intent is now governed by this document.
+The source registry assets in [`source-registry.json`](source-registry.json) and [`source-registry.csv`](source-registry.csv) remain the executable inventory for crawlers and schedulers. Their design intent is now governed by this document.
 
 The source registry is organized into two coverage groups:
 - `Asia Core`: Hong Kong, Singapore, Japan, Mainland China, Australia, India, UAE DIFC, and UAE ADGM
@@ -193,6 +193,6 @@ The architecture and implementation are acceptable only if they:
 
 ## 12. Traceability to Core Design Documents
 This requirements baseline is implemented by:
-- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
-- [`Detailed-Technical-Design-Microsoft-Agent-Framework.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Detailed-Technical-Design-Microsoft-Agent-Framework.md)
-- [`UX-UI-Design-Spec-BankComplianceAgent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\UX-UI-Design-Spec-BankComplianceAgent.md)
+- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
+- [`Detailed-Technical-Design-Microsoft-Agent-Framework.md`](Detailed-Technical-Design-Microsoft-Agent-Framework.md)
+- [`UX-UI-Design-Spec-BankComplianceAgent.md`](UX-UI-Design-Spec-BankComplianceAgent.md)

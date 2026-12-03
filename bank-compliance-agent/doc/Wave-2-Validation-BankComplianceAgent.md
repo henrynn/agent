@@ -19,7 +19,7 @@ Covered scope:
   - Exercises translation lineage and retrieval-backed rule mapping
 
 ## Gold Set
-The legal-extraction and candidate-rule gold set is stored in [`wave2-gold-set.json`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\wave2-gold-set.json).
+The legal-extraction and candidate-rule gold set is stored in [`wave2-gold-set.json`](wave2-gold-set.json).
 
 The set currently covers five representative expectations:
 - acknowledgement-clause extraction

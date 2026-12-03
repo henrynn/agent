@@ -340,6 +340,6 @@ Exit criteria:
 
 ## 12. Traceability
 This execution plan is based on:
-- [`Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md)
-- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
-- [`Detailed-Technical-Design-Microsoft-Agent-Framework.md`](C:\work\microsoft\tmp\ai\agents\AMA\BankCompliance\doc\Detailed-Technical-Design-Microsoft-Agent-Framework.md)
+- [`Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md`](Requirements-Analysis-Cross-Border-Investment-Compliance-Agent.md)
+- [`System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md`](System-Architecture-Design-Cross-Border-Investment-Compliance-Agent.md)
+- [`Detailed-Technical-Design-Microsoft-Agent-Framework.md`](Detailed-Technical-Design-Microsoft-Agent-Framework.md)

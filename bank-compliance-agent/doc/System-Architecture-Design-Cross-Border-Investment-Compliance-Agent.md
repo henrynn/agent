@@ -12,7 +12,7 @@ This revision is based on the current repository and deployment assets:
 - React + TypeScript + Vite frontend under `frontend/src`
 - workflow, agent, repository, scheduler, AG-UI, and Foundry IQ packages in the backend
 - Azure deployment automation under `infra/azure` and `scripts/deploy-azure-wave5.ps1`
-- active Container Apps configuration exported in `backend_app.yaml`
+- Container Apps configuration defined in `infra/azure/main.bicep`
 - current API surface exposed by `backend/app/main.py`
 
 ## 3. Current-State Summary
